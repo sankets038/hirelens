@@ -1,6 +1,6 @@
-# HireLens Rebuild
+# HireLens
 
-A fresh implementation of HireLens in a separate repository. The existing project remains the feature reference; this repository will have its own source code and commit history.
+A new HireLens application in a separate repository. The existing project remains the feature reference; this repository will have its own source code and commit history.
 
 ## Feature checklist
 
@@ -30,3 +30,4 @@ A fresh implementation of HireLens in a separate repository. The existing projec
 8. Walk through every feature, fix gaps, document the setup, and deploy.
 
 Each commit will describe a real change made that day.
+
