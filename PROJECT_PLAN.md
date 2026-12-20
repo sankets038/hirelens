@@ -20,7 +20,7 @@ A new HireLens application in a separate repository. The existing project remain
 
 ## Eight-day plan
 
-1. Confirm this checklist, choose the new repository name, and build the app shell.
+1. Done: define the feature checklist and build the responsive dashboard shell.
 2. Implement sign-in, jobs, and the main dashboard layout.
 3. Implement candidate records and PDF resume upload.
 4. Add resume parsing and evidence review.
@@ -30,4 +30,5 @@ A new HireLens application in a separate repository. The existing project remain
 8. Walk through every feature, fix gaps, document the setup, and deploy.
 
 Each commit will describe a real change made that day.
+
 

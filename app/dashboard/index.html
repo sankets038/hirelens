@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5f9">
+  <title>HireLens · Hiring workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/dashboard.js" defer></script>
+</head>
+<body>
+  <div class="app-frame">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="HireLens home"><span class="brand-mark">H</span><span>hire<span>lens</span></span></a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="Overview"><span class="nav-icon">◫</span>Overview</button>
+        <button class="nav-item" data-view="Candidates"><span class="nav-icon">♧</span>Candidates <span class="nav-count">24</span></button>
+        <button class="nav-item" data-view="Jobs"><span class="nav-icon">▣</span>Jobs <span class="nav-count">6</span></button>
+        <button class="nav-item" data-view="Reports"><span class="nav-icon">▤</span>Reports</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="plan-card"><span class="plan-dot"></span><div><strong>Evaluation workspace</strong><small>Recruiting team</small></div><span class="more">···</span></div>
+        <button class="profile-button"><span class="avatar avatar-small">SS</span><span><strong>Sanket Shinde</strong><small>Recruiter</small></span><span class="more">⌄</span></button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar"><div class="breadcrumb">Workspace <span>/</span> <strong id="current-view">Overview</strong></div><div class="top-actions"><button class="icon-button" aria-label="Notifications">♧<i></i></button><span class="top-avatar">SS</span></div></header>
+      <section class="page-wrap">
+        <div class="welcome-row"><div><div class="eyebrow">FRIDAY, DECEMBER 18</div><h1>Good afternoon, Sanket <span class="wave">✳</span></h1><p class="intro">Here’s what’s happening across your hiring pipeline.</p></div><button class="button button-dark" id="new-job"><span>＋</span> New job</button></div>
+        <div class="summary-grid" aria-label="Workspace summary">
+          <article class="summary-card"><div class="summary-top"><span>Open roles</span><span class="metric-icon violet">▣</span></div><strong>06</strong><small><b>+2</b> added this month</small><div class="sparkline spark-purple"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+          <article class="summary-card"><div class="summary-top"><span>Active candidates</span><span class="metric-icon blue">♧</span></div><strong>24</strong><small><b>8</b> need your review</small><div class="sparkline spark-blue"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+          <article class="summary-card"><div class="summary-top"><span>Interviews this week</span><span class="metric-icon amber">◷</span></div><strong>05</strong><small>Across <b>3</b> open roles</small><div class="sparkline spark-amber"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+          <article class="summary-card"><div class="summary-top"><span>Average match</span><span class="metric-icon green">↗</span></div><strong>78<span class="percent">%</span></strong><small><b>+4%</b> from last month</small><div class="sparkline spark-green"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+        </div>
+
+        <section class="section-heading"><div><div class="eyebrow">YOUR PIPELINE</div><h2>Recent candidates</h2><p>Review applicants across your active roles.</p></div><button class="button button-light" id="all-candidates">View all candidates <span>↗</span></button></section>
+        <section class="pipeline-card">
+          <div class="table-toolbar"><div class="tabs" role="tablist"><button class="filter-tab selected" data-filter="All">All candidates <span>24</span></button><button class="filter-tab" data-filter="Review">Needs review <span>8</span></button><button class="filter-tab" data-filter="Interview">Interview <span>5</span></button></div><label class="search"><span>⌕</span><input id="search" type="search" placeholder="Search candidates or roles" aria-label="Search candidates or roles"><kbd>⌘ K</kbd></label><button class="filter-button">☷ <span>Filter</span></button></div>
+          <div class="table-scroll"><table><thead><tr><th>Candidate</th><th>Applied for</th><th>Stage</th><th>Match score</th><th>Applied</th><th></th></tr></thead><tbody id="candidate-rows"></tbody></table></div>
+          <div class="table-footer"><span>Showing <strong id="shown-count">4</strong> of 24 candidates</span><div><button class="page-button" aria-label="Previous page">‹</button><button class="page-number">1</button><button class="page-button" aria-label="Next page">›</button></div></div>
+        </section>
+        <footer class="footer-note"><span class="secure-dot"></span> Candidate data stays private to your workspace <span class="footer-sep">·</span> HireLens supports recruiter review; hiring decisions remain yours.</footer>
+      </section>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
+
