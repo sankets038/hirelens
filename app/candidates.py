@@ -1,13 +1,18 @@
+import hashlib
 import sqlite3
+from io import BytesIO
+from pathlib import Path
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from pydantic import BaseModel, Field
+from pypdf import PdfReader
 
 from app.security import current_recruiter
 from app.storage import connection, now_iso
 
 router = APIRouter()
+MAX_RESUME_BYTES = 10 * 1024 * 1024
 
 
 class CandidateCreate(BaseModel):
@@ -175,3 +180,60 @@ def open_resume_pdf(application_id: int, recruiter: dict = Depends(current_recru
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
     })
+
+@router.post("/jobs/{job_id}/applications/upload", status_code=status.HTTP_201_CREATED)
+async def upload_resume_for_job(
+    job_id: int,
+    full_name: str = Form(min_length=1, max_length=200),
+    resume: UploadFile = File(),
+    email: str | None = Form(default=None, max_length=320),
+    recruiter: dict = Depends(current_recruiter),
+):
+    filename = Path(resume.filename or "").name
+    if not filename.lower().endswith(".pdf"):
+        raise HTTPException(415, "Upload a PDF resume.")
+    contents = await resume.read(MAX_RESUME_BYTES + 1)
+    if len(contents) > MAX_RESUME_BYTES:
+        raise HTTPException(413, "Resume must be 10 MB or smaller.")
+    try:
+        reader = PdfReader(BytesIO(contents), strict=False)
+        if reader.is_encrypted:
+            if not reader.decrypt(""):
+                raise HTTPException(422, "This PDF is password protected. Upload an unlocked copy.")
+        text = "\n".join(page.extract_text() or "" for page in reader.pages).strip()
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(422, "HireLens could not read this PDF. Try exporting it again as a PDF.") from exc
+    if not text:
+        raise HTTPException(422, "This PDF has no selectable text. Upload a text-based PDF resume.")
+
+    name = full_name.strip()
+    if not name:
+        raise HTTPException(422, "Enter the candidate's name.")
+    normalized_email = email.strip().lower() if email and email.strip() else None
+    digest = hashlib.sha256(contents).hexdigest()
+    now = now_iso()
+    try:
+        with connection() as conn:
+            job = owned_job(conn, job_id, recruiter["id"])
+            if job["status"] != "open":
+                raise HTTPException(409, "Reopen this job before adding candidates.")
+            candidate = conn.execute("SELECT * FROM candidates WHERE recruiter_id=? AND resume_sha256=?",
+                                     (recruiter["id"], digest)).fetchone()
+            if candidate is None:
+                cur = conn.execute("""INSERT INTO candidates(recruiter_id, full_name, email, resume_filename,
+                                  resume_text, resume_pdf, resume_sha256, created_at, updated_at)
+                                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                   (recruiter["id"], name, normalized_email, filename, text, contents,
+                                    digest, now, now))
+                candidate_id = cur.lastrowid
+            else:
+                candidate_id = candidate["id"]
+            cur = conn.execute("INSERT INTO applications(recruiter_id, job_id, candidate_id, created_at) VALUES (?, ?, ?, ?)",
+                               (recruiter["id"], job_id, candidate_id, now))
+            application_id = cur.lastrowid
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(409, "This candidate or resume is already attached to the job.") from exc
+    return {"application_id": application_id, "job_id": job_id, "candidate_id": candidate_id,
+            "candidate_name": name, "resume_filename": filename, "extracted_characters": len(text)}
