@@ -15,4 +15,4 @@ python -m uvicorn app.main:app --reload
 
 Open `http://127.0.0.1:8000/` for the dashboard and `http://127.0.0.1:8000/health` for the service check.
 
-The dashboard currently uses sample display data. Candidate management, screening, and other workflow features are scheduled in the project plan.
+Recruiter sign-in uses one account per local workspace with private sessions. Jobs support create, edit, pause, reopen, archive, and restore actions. The dashboard currently shows real job data. Candidate management, screening, and other workflow features are scheduled in the project plan.

@@ -3,3 +3,6 @@ __pycache__/
 *.py[cod]
 .env
 *.db
+
+data/
+*.sqlite3
