@@ -51,7 +51,7 @@
         <div class="welcome-row"><div><div class="eyebrow">YOUR HIRING WORKSPACE</div><h1>Good to see you, <span id="welcome-name">Recruiter</span> <span class="wave">✳</span></h1><p class="intro">Start with a role, then build your candidate pipeline.</p></div><button class="button button-dark" id="new-job" type="button"><span>＋</span> New job</button></div>
         <div class="summary-grid" aria-label="Workspace summary">
           <article class="summary-card"><div class="summary-top"><span>Open roles</span><span class="metric-icon violet">▣</span></div><strong id="open-job-count">0</strong><small>Roles in your workspace</small><div class="sparkline spark-purple"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
-          <article class="summary-card"><div class="summary-top"><span>Active candidates</span><span class="metric-icon blue">♧</span></div><strong id="candidate-count">0</strong><small>Candidate tools arrive next</small><div class="sparkline spark-blue"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+          <article class="summary-card"><div class="summary-top"><span>Active candidates</span><span class="metric-icon blue">♧</span></div><strong id="candidate-count">0</strong><small>Profiles in your workspace</small><div class="sparkline spark-blue"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
           <article class="summary-card"><div class="summary-top"><span>Interviews</span><span class="metric-icon amber">◷</span></div><strong id="interview-count">0</strong><small>Across your open roles</small><div class="sparkline spark-amber"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
           <article class="summary-card"><div class="summary-top"><span>Average match</span><span class="metric-icon green">↗</span></div><strong id="average-match">—</strong><small>Available after screening</small><div class="sparkline spark-green"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
         </div>
@@ -69,6 +69,16 @@
         </section>
         <footer class="footer-note"><span class="secure-dot"></span> Job details are stored in your private local workspace.</footer>
       </section>
+
+      <section class="page-wrap candidates-view" id="candidates-view" hidden>
+        <div class="welcome-row"><div><div class="eyebrow">TALENT PIPELINE</div><h1>Your candidates</h1><p class="intro">Collect profiles by role and review uploaded resumes in one place.</p></div><div class="candidate-actions"><label class="job-picker">Selected job<select id="candidate-job-select" aria-label="Choose a job"></select></label><button class="button button-dark" id="add-candidate" type="button"><span>＋</span> Add candidate</button></div></div>
+        <section class="pipeline-card candidate-card">
+          <div class="jobs-toolbar"><div><strong id="candidate-list-heading">0 candidates</strong><small id="candidate-list-subtitle">Candidate profiles are private to your workspace.</small></div><label class="search"><span>⌕</span><input id="candidate-search" type="search" placeholder="Search candidates" aria-label="Search candidates"></label></div>
+          <div class="candidate-list" id="candidate-list" hidden></div>
+          <div class="jobs-empty" id="candidate-empty"><span class="empty-art">♧</span><h3>No candidates yet</h3><p>Add a profile or upload a PDF resume to this role.</p><button class="button button-dark" id="candidate-empty-job" type="button">+ Add the first candidate</button></div>
+        </section>
+        <footer class="footer-note"><span class="secure-dot"></span> Resume files are only available to your signed-in workspace.</footer>
+      </section>
     </main>
   </div>
 
@@ -82,6 +92,22 @@
       <p class="form-error" id="job-error" role="alert"></p>
       <div class="dialog-actions"><button class="button button-light" id="cancel-job" type="button">Cancel</button><button class="button button-dark" type="submit" id="save-job">Save job</button></div>
     </form>
+  </dialog>
+  <dialog id="candidate-dialog" class="job-dialog">
+    <form id="candidate-form" method="dialog">
+      <div class="dialog-head"><div><div class="eyebrow">CANDIDATE PROFILE</div><h2>Add a candidate</h2></div><button class="dialog-close" id="close-candidate-dialog" type="button" aria-label="Close">×</button></div>
+      <label>Full name<input name="full_name" required minlength="1" maxlength="200" placeholder="Candidate name"></label>
+      <label>Email (optional)<input name="email" type="email" maxlength="320" placeholder="name@example.com"></label>
+      <label>Resume PDF (optional)<input name="resume" type="file" accept=".pdf,application/pdf"></label>
+      <small class="upload-hint">PDFs up to 10 MB. Text resumes are saved for review; image-only scans need OCR and can’t be read yet.</small>
+      <p class="form-error" id="candidate-error" role="alert"></p>
+      <div class="dialog-actions"><button class="button button-light" id="cancel-candidate" type="button">Cancel</button><button class="button button-dark" type="submit" id="save-candidate">Add candidate</button></div>
+    </form>
+  </dialog>
+  <dialog id="resume-dialog" class="resume-dialog">
+    <div class="resume-dialog-head"><div><div class="eyebrow">RESUME REVIEW</div><h2 id="resume-title">Resume</h2></div><button class="dialog-close" id="close-resume-dialog" type="button" aria-label="Close">×</button></div>
+    <a id="open-original-resume" class="resume-open-link" href="#" target="_blank" rel="noopener" hidden>Open original PDF ↗</a>
+    <pre id="resume-text" class="resume-text"></pre>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
