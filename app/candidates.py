@@ -137,7 +137,9 @@ def list_job_applications(job_id: int, recruiter: dict = Depends(current_recruit
 def attach_candidate(job_id: int, payload: ApplicationCreate, recruiter: dict = Depends(current_recruiter)):
     try:
         with connection() as conn:
-            owned_job(conn, job_id, recruiter["id"])
+            job = owned_job(conn, job_id, recruiter["id"])
+            if job["status"] != "open":
+                raise HTTPException(409, "Reopen this job before adding candidates.")
             candidate = conn.execute("SELECT id FROM candidates WHERE id=? AND recruiter_id=?",
                                      (payload.candidate_id, recruiter["id"])).fetchone()
             if candidate is None:
@@ -230,6 +232,7 @@ async def upload_resume_for_job(
                 candidate_id = cur.lastrowid
             else:
                 candidate_id = candidate["id"]
+                name = candidate["full_name"]
             cur = conn.execute("INSERT INTO applications(recruiter_id, job_id, candidate_id, created_at) VALUES (?, ?, ?, ?)",
                                (recruiter["id"], job_id, candidate_id, now))
             application_id = cur.lastrowid

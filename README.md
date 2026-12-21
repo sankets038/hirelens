@@ -1,6 +1,14 @@
 # HireLens
 
-A fresh recruiter workspace project. Day 1 delivers the dashboard shell and local health route; the checklist and eight-day plan are in `PROJECT_PLAN.md`.
+HireLens is a recruiter workspace for managing roles and candidate applications. It is being built in a separate repository with its own source and commit history.
+
+## Current features
+
+- Recruiter account setup, sign-in, and protected sessions
+- Create, edit, pause, archive, and restore jobs
+- Add candidate profiles and attach them to open jobs
+- Upload text-based PDF resumes, extract selectable text, and review the text or original PDF
+- Duplicate resume detection and private, authenticated resume access
 
 ## Run locally
 
@@ -15,4 +23,6 @@ python -m uvicorn app.main:app --reload
 
 Open `http://127.0.0.1:8000/` for the dashboard and `http://127.0.0.1:8000/health` for the service check.
 
-Recruiter sign-in uses one account per local workspace with private sessions. Jobs support create, edit, pause, reopen, archive, and restore actions. The dashboard currently shows real job data. Candidate management, screening, and other workflow features are scheduled in the project plan.
+## Planned features
+
+AI-assisted screening with keyword fallback, explainable scores and ranks, experience verification, candidate comparison, interview question drafts, recruiter decisions and history, CSV and print-friendly reports, optional Redis caching, PostgreSQL persistence, deployment configuration, and evaluator documentation are still to be built.
