@@ -11,6 +11,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.storage import connection, has_recruiter, init_db, now_iso, password_hash, token_hash
+from app.security import current_recruiter
+from app.candidates import router as candidate_router
 
 APP_DIR = Path(__file__).parent
 DASHBOARD = APP_DIR / "dashboard"
@@ -49,22 +51,6 @@ class JobUpdate(BaseModel):
     description: str | None = Field(default=None, max_length=8000)
     min_experience_years: float | None = Field(default=None, ge=0, le=80)
     status: Literal["open", "paused", "archived"] | None = None
-
-
-def current_recruiter(request: Request):
-    token = request.cookies.get(COOKIE_NAME)
-    if not token:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sign in to continue.")
-    now = now_iso()
-    with connection() as conn:
-        row = conn.execute(
-            "SELECT r.id, r.username FROM sessions s JOIN recruiters r ON r.id=s.recruiter_id "
-            "WHERE s.token_hash=? AND s.expires_at>?",
-            (token_hash(token), now),
-        ).fetchone()
-    if row is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Your session expired. Sign in again.")
-    return dict(row)
 
 
 def issue_session(request: Request, response: Response, recruiter_id: int):
@@ -191,3 +177,5 @@ def update_job(job_id: int, payload: JobUpdate, recruiter: dict = Depends(curren
             raise HTTPException(404, "Job not found.")
         row = conn.execute("SELECT * FROM jobs WHERE id=? AND recruiter_id=?", (job_id, recruiter["id"])).fetchone()
     return job_dict(row)
+
+app.include_router(candidate_router, prefix="/api")

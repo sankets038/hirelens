@@ -15,6 +15,7 @@ def connection():
     DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DATA_PATH, timeout=15)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys=ON")
     try:
         yield conn
         conn.commit()
@@ -52,7 +53,33 @@ def init_db():
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS candidates (
+            id INTEGER PRIMARY KEY,
+            recruiter_id INTEGER NOT NULL REFERENCES recruiters(id) ON DELETE CASCADE,
+            full_name TEXT NOT NULL,
+            email TEXT,
+            experience_years REAL,
+            experience_summary TEXT NOT NULL DEFAULT '',
+            resume_filename TEXT,
+            resume_text TEXT,
+            resume_pdf BLOB,
+            resume_sha256 TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE(recruiter_id, resume_sha256)
+        );
+        CREATE TABLE IF NOT EXISTS applications (
+            id INTEGER PRIMARY KEY,
+            recruiter_id INTEGER NOT NULL REFERENCES recruiters(id) ON DELETE CASCADE,
+            job_id INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+            candidate_id INTEGER NOT NULL REFERENCES candidates(id) ON DELETE CASCADE,
+            status TEXT NOT NULL DEFAULT 'active',
+            created_at TEXT NOT NULL,
+            UNIQUE(job_id, candidate_id)
+        );
         CREATE INDEX IF NOT EXISTS idx_jobs_recruiter ON jobs(recruiter_id, status, created_at);
+        CREATE INDEX IF NOT EXISTS idx_candidates_recruiter ON candidates(recruiter_id, created_at);
+        CREATE INDEX IF NOT EXISTS idx_applications_job ON applications(recruiter_id, job_id, status, created_at);
         CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);
         """)
 
