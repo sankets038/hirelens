@@ -77,6 +77,19 @@ def init_db():
             created_at TEXT NOT NULL,
             UNIQUE(job_id, candidate_id)
         );
+        CREATE TABLE IF NOT EXISTS resume_evidence (
+            id INTEGER PRIMARY KEY,
+            recruiter_id INTEGER NOT NULL REFERENCES recruiters(id) ON DELETE CASCADE,
+            candidate_id INTEGER NOT NULL REFERENCES candidates(id) ON DELETE CASCADE,
+            category TEXT NOT NULL,
+            claim TEXT NOT NULL,
+            excerpt TEXT NOT NULL,
+            source_page INTEGER NOT NULL,
+            review_status TEXT NOT NULL DEFAULT 'unreviewed',
+            reviewed_at TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_evidence_candidate ON resume_evidence(recruiter_id, candidate_id, id);
         CREATE INDEX IF NOT EXISTS idx_jobs_recruiter ON jobs(recruiter_id, status, created_at);
         CREATE INDEX IF NOT EXISTS idx_candidates_recruiter ON candidates(recruiter_id, created_at);
         CREATE INDEX IF NOT EXISTS idx_applications_job ON applications(recruiter_id, job_id, status, created_at);

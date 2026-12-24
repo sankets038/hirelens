@@ -2,7 +2,7 @@ import hashlib
 import sqlite3
 from io import BytesIO
 from pathlib import Path
-from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from pydantic import BaseModel, Field
@@ -10,6 +10,7 @@ from pypdf import PdfReader
 
 from app.security import current_recruiter
 from app.storage import connection, now_iso
+from app.services.profile_analyzer import analyze_candidate_resume
 
 router = APIRouter()
 MAX_RESUME_BYTES = 10 * 1024 * 1024
@@ -31,6 +32,10 @@ class CandidateUpdate(BaseModel):
 
 class ApplicationCreate(BaseModel):
     candidate_id: int = Field(gt=0)
+
+
+class EvidenceReview(BaseModel):
+    review_status: Literal["unreviewed", "verified", "needs_followup"]
 
 
 def candidate_dict(row):
@@ -59,6 +64,38 @@ def owned_job(conn, job_id: int, recruiter_id: int):
     if row is None:
         raise HTTPException(404, "Job not found.")
     return row
+
+
+def store_resume_evidence(conn, recruiter_id: int, candidate_id: int, page_texts: list[str]):
+    if conn.execute("SELECT 1 FROM resume_evidence WHERE recruiter_id=? AND candidate_id=? LIMIT 1",
+                    (recruiter_id, candidate_id)).fetchone():
+        return
+    text = "\n".join(page_texts)
+    analysis = analyze_candidate_resume(text)
+    records = []
+    project_names = {item["skill"] for item in analysis["projects"]}
+    for finding in analysis["skill_evidence"]:
+        category = "Projects" if finding["skill"] in project_names else "Skills"
+        for quote in finding["evidence"]:
+            records.append((category, finding["skill"], quote))
+    for item in analysis["education"]:
+        for quote in item["evidence"]:
+            records.append(("Education", item["degree"], quote))
+    for quote in analysis["experience_evidence"]:
+        records.append(("Work history", "Experience stated in resume", quote))
+    for internship in analysis["internships"]:
+        for quote in internship["evidence"]:
+            records.append(("Work history", f"Internship duration: {internship['months']} months", quote))
+    now = now_iso()
+    for category, claim, excerpt in records:
+        excerpt = " ".join(excerpt.split())[:500]
+        if not excerpt:
+            continue
+        source_page = next((index for index, page_text in enumerate(page_texts, start=1)
+                            if excerpt.casefold()[:80] in " ".join(page_text.split()).casefold()), 1)
+        conn.execute("""INSERT INTO resume_evidence(recruiter_id, candidate_id, category, claim,
+                      excerpt, source_page, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                     (recruiter_id, candidate_id, category, claim[:180], excerpt, source_page, now))
 
 
 @router.get("/candidates")
@@ -164,8 +201,47 @@ def read_resume(application_id: int, response: Response, recruiter: dict = Depen
                           AND a.status='active'""", (application_id, recruiter["id"])).fetchone()
     if row is None:
         raise HTTPException(404, "Application not found.")
+    with connection() as conn:
+        evidence = conn.execute("""SELECT e.id, e.category, e.claim, e.excerpt, e.source_page,
+                                  e.review_status, e.reviewed_at FROM resume_evidence e
+                                  JOIN applications a ON a.candidate_id=e.candidate_id
+                                  WHERE a.id=? AND a.recruiter_id=? ORDER BY e.id""",
+                                (application_id, recruiter["id"])).fetchall()
+        if not evidence and row["resume_pdf"]:
+            try:
+                reader = PdfReader(BytesIO(row["resume_pdf"]), strict=False)
+                store_resume_evidence(conn, recruiter["id"],
+                                      conn.execute("SELECT candidate_id FROM applications WHERE id=?",
+                                                   (application_id,)).fetchone()["candidate_id"],
+                                      [page.extract_text() or "" for page in reader.pages])
+                evidence = conn.execute("""SELECT e.id, e.category, e.claim, e.excerpt, e.source_page,
+                                          e.review_status, e.reviewed_at FROM resume_evidence e
+                                          JOIN applications a ON a.candidate_id=e.candidate_id
+                                          WHERE a.id=? AND a.recruiter_id=? ORDER BY e.id""",
+                                        (application_id, recruiter["id"])).fetchall()
+            except Exception:
+                evidence = []
     response.headers["Cache-Control"] = "private, no-store"
-    return {"filename": row["resume_filename"], "text": row["resume_text"], "has_pdf": row["resume_pdf"] is not None}
+    return {"filename": row["resume_filename"], "text": row["resume_text"],
+            "has_pdf": row["resume_pdf"] is not None,
+            "evidence": [dict(item) for item in evidence]}
+
+
+@router.patch("/applications/{application_id}/evidence/{evidence_id}")
+def review_resume_evidence(application_id: int, evidence_id: int, payload: EvidenceReview,
+                           recruiter: dict = Depends(current_recruiter)):
+    now = now_iso() if payload.review_status != "unreviewed" else None
+    with connection() as conn:
+        result = conn.execute("""UPDATE resume_evidence SET review_status=?, reviewed_at=?
+                              WHERE id=? AND recruiter_id=? AND candidate_id=(
+                                  SELECT candidate_id FROM applications WHERE id=? AND recruiter_id=? AND status='active'
+                              )""", (payload.review_status, now, evidence_id, recruiter["id"],
+                                    application_id, recruiter["id"]))
+        if result.rowcount == 0:
+            raise HTTPException(404, "Resume evidence not found.")
+        row = conn.execute("SELECT id, review_status, reviewed_at FROM resume_evidence WHERE id=?",
+                           (evidence_id,)).fetchone()
+    return dict(row)
 
 
 @router.get("/applications/{application_id}/resume/pdf")
@@ -202,7 +278,8 @@ async def upload_resume_for_job(
         if reader.is_encrypted:
             if not reader.decrypt(""):
                 raise HTTPException(422, "This PDF is password protected. Upload an unlocked copy.")
-        text = "\n".join(page.extract_text() or "" for page in reader.pages).strip()
+        page_texts = [page.extract_text() or "" for page in reader.pages]
+        text = "\n".join(page_texts).strip()
     except HTTPException:
         raise
     except Exception as exc:
@@ -233,6 +310,7 @@ async def upload_resume_for_job(
             else:
                 candidate_id = candidate["id"]
                 name = candidate["full_name"]
+            store_resume_evidence(conn, recruiter["id"], candidate_id, page_texts)
             cur = conn.execute("INSERT INTO applications(recruiter_id, job_id, candidate_id, created_at) VALUES (?, ?, ?, ?)",
                                (recruiter["id"], job_id, candidate_id, now))
             application_id = cur.lastrowid
