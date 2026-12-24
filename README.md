@@ -9,6 +9,7 @@ HireLens is a recruiter workspace for managing roles and candidate applications.
 - Add candidate profiles and attach them to open jobs
 - Upload text-based PDF resumes, extract selectable text, and review the text or original PDF
 - Duplicate resume detection and private, authenticated resume access
+- Resume evidence extraction for skills, work history, education, and projects, with page citations and recruiter review states
 
 ## Run locally
 

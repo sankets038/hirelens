@@ -7,6 +7,7 @@
 - Job creation, editing, pausing, archiving, and restoring
 - Candidate profiles and job applications
 - PDF resume upload, text extraction, duplicate detection, and resume review
+- Extracted skill, work history, education, and project evidence with page citations and review states
 
 ## Remaining feature work
 
