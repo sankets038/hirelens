@@ -11,6 +11,7 @@ const toast = $("#toast");
 let recruiter = null;
 let jobs = [];
 let applications = [];
+let resumeEvidence = [];
 let editingJobId = null;
 let selectedCandidateJobId = null;
 let toastTimer;
@@ -315,14 +316,47 @@ $("#candidate-list").addEventListener("click", async event => {
   if (!button) return;
   try {
     const result = await api(`/api/applications/${button.dataset.resume}/resume`);
-    $("#resume-title").textContent = result.filename || "Resume text";
+    $("#resume-title").textContent = result.filename || "Resume evidence";
     $("#resume-text").textContent = result.text || "No text could be extracted from this resume.";
+    renderResumeEvidence(result.evidence || []);
     const original = $("#open-original-resume");
     original.hidden = !result.has_pdf;
     original.href = `/api/applications/${button.dataset.resume}/resume/pdf`;
+    resumeDialog.dataset.applicationId = button.dataset.resume;
     resumeDialog.showModal();
   } catch (error) {
     showToast(error.message);
+  }
+});
+function renderResumeEvidence(evidence) {
+  resumeEvidence = evidence;
+  const list = $("#resume-evidence-list");
+  if (!evidence.length) {
+    list.innerHTML = '<div class="evidence-empty">No matching evidence was extracted. You can still review the full resume text below.</div>';
+    return;
+  }
+  list.innerHTML = evidence.map(item => {
+    const status = item.review_status || "unreviewed";
+    const statusLabel = status === "verified" ? "Verified" : status === "needs_followup" ? "Needs follow-up" : "Needs review";
+    return `<article class="evidence-item"><div class="evidence-item-top"><span class="evidence-category">${escapeHtml(item.category)}</span><span class="evidence-status ${escapeHtml(status)}">${statusLabel}</span></div>
+      <h3>${escapeHtml(item.claim)}</h3><blockquote>${escapeHtml(item.excerpt)}</blockquote><small>Resume page ${item.source_page}</small>
+      <div class="evidence-actions"><button type="button" class="job-action" data-evidence-id="${item.id}" data-evidence-status="verified">Mark verified</button><button type="button" class="job-action" data-evidence-id="${item.id}" data-evidence-status="needs_followup">Needs follow-up</button></div></article>`;
+  }).join("");
+}
+$("#resume-evidence-list").addEventListener("click", async event => {
+  const button = event.target.closest("[data-evidence-id]");
+  if (!button) return;
+  button.disabled = true;
+  try {
+    const result = await api(`/api/applications/${resumeDialog.dataset.applicationId}/evidence/${button.dataset.evidenceId}`, {
+      method:"PATCH", body:JSON.stringify({review_status:button.dataset.evidenceStatus})
+    });
+    renderResumeEvidence(resumeEvidence.map(item => item.id === result.id
+      ? {...item, review_status:result.review_status, reviewed_at:result.reviewed_at}
+      : item));
+  } catch (error) {
+    showToast(error.message);
+    button.disabled = false;
   }
 });
 $("#close-resume-dialog").addEventListener("click", () => resumeDialog.close());
